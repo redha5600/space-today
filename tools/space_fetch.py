@@ -10,9 +10,12 @@ fails keeps its last answer):
   CNSA's English site (cnsa.gov.cn)     the China National Space Administration's latest news
   The Space Devs, Launch Library 2      the launches coming, and who is in space now
   CelesTrak                             the orbits of the two stations
+  ESA/Webb (esawebb.org/images/potm)    the newest Webb Picture of the Month and its CC BY 4.0 credit
+  NASA Exoplanet Archive (TAP)          the count of confirmed exoplanets
   Wikipedia (Arabic, then English)      what happened in space on this date
 Only the fields the cards use are kept; a link is kept only if it is http or https."""
 import datetime as dt
+import email.utils
 import html as entities
 import json
 import os
@@ -20,10 +23,13 @@ import re
 import sys
 import time
 import urllib.request
+import xml.etree.ElementTree as ET
 
-AGENT = 'space-today/1.0'
+AGENT = 'space-today/2.0'
 TIMEOUT = 20
 CNSA = 'https://www.cnsa.gov.cn/english/'
+WEBB_FEED = 'https://esawebb.org/images/potm/feed/'
+EXO_URL = 'https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+count(*)+as+n+from+ps+where+default_flag=1&format=json'
 CHINA_WORDS = re.compile(r"china|chinese|tiangong|shenzhou|tianzhou|mengzhou|chang.?e|tianwen|long march", re.I)
 
 
@@ -147,6 +153,63 @@ def tle():
     return out
 
 
+def webb_credit(page):
+    """Extract the mandatory CC BY 4.0 credit line from an ESA/Webb image page."""
+    m = re.search(r'<div\s+class="credit"[^>]*>(.*?)</div>', page, re.S | re.I)
+    if not m:
+        return ''
+    text = re.sub(r'\s+', ' ', entities.unescape(re.sub(r'<[^>]+>', ' ', m.group(1)))).strip()
+    return text[:160]
+
+
+def webb_feed(xml_text):
+    """Parse the newest Picture of the Month from ESA/Webb's RSS feed."""
+    root = ET.fromstring(xml_text)
+    item = root.find('./channel/item')
+    if item is None:
+        raise ValueError('no items in Webb feed')
+    title = re.sub(r'\s+', ' ', (item.findtext('title') or '')).strip()[:150]
+    url = link((item.findtext('link') or '').strip())
+    enc = item.find('enclosure')
+    image = link(enc.attrib.get('url', '').strip()) if enc is not None else None
+    pub = (item.findtext('pubDate') or '').strip()
+    date = ''
+    if pub:
+        try:
+            date = email.utils.parsedate_to_datetime(pub).strftime('%Y-%m-%d')
+        except (TypeError, ValueError):
+            date = ''
+    if not title or not url or not image:
+        raise ValueError('incomplete Webb item')
+    return {'title': title, 'url': url, 'image': image, 'date': date, 'credit': 'ESA/Webb, NASA & CSA'}
+
+
+def webb():
+    """Newest ESA/Webb Picture of the Month, with its CC BY 4.0 credit from the image's own page."""
+    out = webb_feed(get(WEBB_FEED).decode('utf-8', 'replace'))
+    try:
+        credit = webb_credit(get(out['url']).decode('utf-8', 'replace'))
+        if credit:
+            out['credit'] = credit
+    except OSError:
+        pass
+    return out
+
+
+def exo_count(raw):
+    """Confirmed exoplanet count from NASA Exoplanet Archive TAP JSON."""
+    if not isinstance(raw, list) or not raw or 'n' not in raw[0]:
+        raise ValueError('unexpected exoplanet answer')
+    n = int(raw[0]['n'])
+    if n <= 0:
+        raise ValueError('non-positive exoplanet count')
+    return {'count': n}
+
+
+def exo():
+    return exo_count(get_json(EXO_URL))
+
+
 SPACE_AR = re.compile(r'الفضاء|فضائ|ناسا|مسبار|قمر صناعي|القمر الصناعي|أقمار صناعية|أبولو|سويوز|سبوتن|فوياجر|هابل|رائد فضاء|رواد فضاء')
 SPACE_EN = re.compile(r'\b(spacecraft|space (shuttle|station|probe|flight|telescope)|NASA|Apollo \d+|Soyuz|Sputnik|Voyager \d|Mariner \d|Pioneer \d+|astronauts?|cosmonauts?|Luna \d+|Venera \d+|lunar|moon landing|Hubble|Chang.e|Shenzhou|Tiangong)\b')
 
@@ -179,7 +242,7 @@ def main():
     errors = {}
     local = dt.datetime.now()
     for key, fn in (('apod', apod), ('neo', lambda: neo(today)), ('news_nasa', nasa_news), ('news_china', cnsa_news), ('launches', launches), ('crew', crew), ('tle', tle),
-                    ('onthisday', lambda: on_this_day(local))):
+                    ('webb', webb), ('exo', exo), ('onthisday', lambda: on_this_day(local))):
         try:
             data[key] = fn()
             if key == 'news_china':

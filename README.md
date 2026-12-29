@@ -28,12 +28,17 @@ A daily newspaper of space, drawn in ink and paper, with live data, in Arabic an
 | Voyager 1: how long its signal takes to reach us, now | worked out in the page from a JPL Horizons position and speed |
 | Who is in space now, and the coming launches | The Space Devs, Launch Library 2 |
 | Space weather: Kp, solar flares, solar wind, the R, S and G scales | NOAA Space Weather Prediction Center |
-| Visible passes of the ISS and Tiangong over Baghdad | CelesTrak orbits and SGP4, in the page |
+| Visible passes of the ISS and Tiangong over your city | CelesTrak orbits and SGP4, in the page |
 | The planets and the Moon tonight, sunrise and sunset | worked out in the page (JPL's approximate elements, the Astronomical Almanac's short series) |
 | News | NASA, and the China National Space Administration |
 | The nearest asteroid today | NASA NeoWs |
-| On this day | Wikipedia, in Arabic first |
-| Mission of the day | eleven cards with drawings |
+| ESA/Webb's picture of the month, with its credit | esawebb.org (CC BY 4.0) |
+| How many planets are known around other stars | NASA Exoplanet Archive |
+| Dates in the sky until the end of 2028 | IMO, NASA, and worked out from JPL's elements |
+| On this day | an event for each of the 366 days, written for this page, each with its source; then Wikipedia |
+| Mission of the day | thirty-one cards with drawings |
+
+The city is Baghdad until you choose another: press its name at the top of the page. There are 36, most of them Arab, or your own place. The choice stays in your browser.
 
 A pass is listed only when it can be seen: the station at least 10° up, the Sun at least 6° under the horizon, and the station itself in sunlight.
 
@@ -58,7 +63,7 @@ Then open <http://localhost:8000>. Python 3.10 or newer, and nothing to install.
 
 ## What it does not do yet
 
-- The sky is Baghdad's. The hours are written in your device's time zone.
+- The hours are written in the chosen city's time zone, not your device's.
 - The planets are good to a fraction of a degree, and the Moon to a few tenths: enough for a drawing of the sky, not for a telescope.
 - News titles stay in their own language. In Arabic each has a link to a machine translation.
 

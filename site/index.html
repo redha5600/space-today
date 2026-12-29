@@ -113,6 +113,18 @@ button:hover{color:var(--red)}
 html[lang=en] .news li.wait{direction:ltr;text-align:left}
 html[lang=en] .banner .count small{direction:ltr}
 #lang{color:var(--red);border-bottom:1px solid currentColor}
+.city-wrap{position:relative;display:inline-block}
+.city-btn{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px dashed var(--soft);padding:0 2px;cursor:pointer;clip-path:none}
+.city-btn:hover{color:var(--red);border-bottom-color:var(--red)}
+.city-pop{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:40;width:270px;max-width:calc(100vw - 32px);background:var(--paper);border:1.5px solid var(--ink);box-shadow:0 10px 28px #0006;padding:10px;text-align:start;color:var(--ink)}
+.city-pop .city-head{display:flex;gap:6px;margin-bottom:8px}
+.city-pop input{flex:1;min-width:0;font:inherit;font-size:15px;padding:3px 7px;background:var(--paper2);border:1px solid #2b211a88;color:var(--ink)}
+.city-pop .geo{font-size:14px;padding:3px 9px;white-space:nowrap}
+.city-list{list-style:none;margin:0;padding:0;max-height:230px;overflow:auto;border-top:1px solid #2b211a33}
+.city-list li{padding:5px 6px;border-bottom:1px solid #2b211a22;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:15.5px}
+.city-list li:hover,.city-list li.on{background:var(--paper2);color:var(--red)}
+.city-list li small{color:var(--faded);font-size:13px;direction:ltr}
+.city-note{font-size:13px;color:var(--soft);margin:6px 0 0}
 .sky{display:grid;grid-template-columns:340px minmax(0,1fr);gap:32px;align-items:start}
 .dome{width:100%;height:auto;display:block}
 .dome-cap{text-align:center;font-size:15px;color:var(--soft);margin-top:4px}
@@ -162,11 +174,14 @@ html[lang=en] .banner .count small{direction:ltr}
 .events .left svg{width:26px;height:26px}
 .events .left small{font-weight:400;color:var(--soft);font-size:13px}
 .events .past{opacity:.55}
+.events .vis{display:inline-block;font-size:13px;padding:0 6px;border:1px solid #2b211a55;color:var(--soft);margin-inline-start:6px}
+.events .vis.yes{border-color:var(--red);color:var(--red)}
+.events-more{margin-top:8px;font-size:15px}
 .exo{text-align:center;padding-top:4px}
 .exo .big{color:var(--red)}
 .webb img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #2b211a;padding:4px;background:var(--paper2)}
 .webb a.t{display:block;direction:ltr;text-align:left;font-size:19px;line-height:1.3;margin-top:8px}
-.webb time{font:italic 14px "Cambria Math","Times New Roman",serif;color:var(--faded);direction:ltr;display:block;text-align:left}
+.webb time,.webb .by{font:italic 14px "Cambria Math","Times New Roman",serif;color:var(--faded);direction:ltr;display:block;text-align:left}
 footer{padding:14px 2px 6px;font-size:14.5px;color:var(--soft);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 @media (max-width:1060px){.s7,.s5,.s4,.s8{grid-column:span 12}.mast h1{font-size:54px}.sheet{padding:26px 26px}.card,.sky,.wx{grid-template-columns:1fr}.wx>div+div{border:0;padding:16px 0 0}.banner{grid-template-columns:1fr}}
 /* on a phone one column alone: the twelve columns' gaps are wider than its screen */
@@ -192,9 +207,9 @@ footer{padding:14px 2px 6px;font-size:14.5px;color:var(--soft);display:flex;just
 </svg>
 <main class="sheet">
   <header class="mast">
-    <div class="line"><span id="date"></span><span id="hijri"></span><span><span id="issue"></span> · <a id="lang" href="?lang=en" lang="en">English</a></span></div>
+    <div class="line"><span id="date"></span><span id="hijri"></span><span><span class="city-wrap"><button id="city-btn" class="city-btn" type="button" aria-expanded="false">بغداد</button><div id="city-pop" class="city-pop" hidden><div class="city-head"><input id="city-q" type="search" aria-label="اختر مدينتك" autocomplete="off"><button id="city-geo" class="geo" type="button">مدينتي الآن</button></div><ul id="city-list" class="city-list"></ul><p id="city-msg" class="city-note" hidden></p></div></span> · <span id="issue"></span> · <a id="lang" href="?lang=en" lang="en">English</a></span></div>
     <h1><i>✦</i>الفضاء اليوم<i>✦</i></h1>
-    <p>ما يجري فوق رؤوسنا، من ناسا ووكالة الفضاء الصينية، ومن سماء بغداد</p>
+    <p id="mast-sub">ما يجري فوق رؤوسنا، من ناسا ووكالة الفضاء الصينية، ومن سماء بغداد</p>
     <div class="almanac" id="almanac"></div>
   </header>
   <div class="banner" id="banner" hidden></div>
@@ -215,14 +230,14 @@ footer{padding:14px 2px 6px;font-size:14.5px;color:var(--soft);display:flex;just
       <div class="sky">
         <div><svg class="dome" id="dome" viewBox="-12 0 344 320" role="img" aria-label="قبة سماء بغداد: الكواكب والقمر ومسار المحطة"></svg><div class="dome-cap" id="dome-cap"></div></div>
         <div>
-          <p class="note" style="margin:0">تُرى المحطة بالعين المجردة نقطةً ساطعة تعبر السماء بلا وميض، إن كان الجو صافياً. هذه مرورها الظاهر فوق بغداد في الأيام الأربعة القادمة، وانقر موعداً لترى مساره على القبة.</p>
+          <p class="note" id="passes-intro" style="margin:0">تُرى المحطة بالعين المجردة نقطةً ساطعة تعبر السماء بلا وميض، إن كان الجو صافياً. هذه مرورها الظاهر فوق بغداد في الأيام الأربعة القادمة، وانقر موعداً لترى مساره على القبة.</p>
           <ul class="rows passes" id="passes"><li class="wait">أحسب مرور المحطتين…</li></ul>
           <p class="note" id="sky-now" style="margin:8px 0 0"></p>
           <ul class="planets" id="planets"></ul>
         </div>
       </div>
     </section>
-    <section class="s7"><h2><svg class="ic"><use href="#i-cal"/></svg>مواعيد السماء<small>EarthSky · JPL Horizons</small></h2><ul class="events" id="events"></ul></section>
+    <section class="s7"><h2><svg class="ic"><use href="#i-cal"/></svg>مواعيد السماء<small>IMO · NASA · JPL</small></h2><ul class="events" id="events"></ul><div class="events-more" id="events-more" hidden></div></section>
     <div class="s5 stack">
       <section id="sec-webb" hidden><h2><svg class="ic"><use href="#i-hex"/></svg>من تلسكوب ويب<small>esawebb.org</small></h2><div class="webb" id="webb"></div></section>
       <section id="sec-exo" hidden><h2><svg class="ic"><use href="#i-ring"/></svg>عوالم أخرى<small>NASA Exoplanet Archive</small></h2><div class="exo" id="exo"></div></section>
@@ -232,7 +247,7 @@ footer{padding:14px 2px 6px;font-size:14.5px;color:var(--soft);display:flex;just
     <section class="s7"><h2><svg class="ic"><use href="#i-news"/></svg>من ناسا<small>nasa.gov</small></h2><ul class="news" id="nasa"><li class="wait">تصل بعد لحظات…</li></ul></section>
     <section class="s7"><h2><svg class="ic"><use href="#i-news"/></svg><span id="china-title">من وكالة الفضاء الصينية</span><small id="china-src">cnsa.gov.cn</small></h2><ul class="news" id="china"><li class="wait">تصل بعد لحظات…</li></ul></section>
     <section class="s5"><h2><svg class="ic"><use href="#i-rock"/></svg>أقرب كويكب اليوم<small>NASA NeoWs</small></h2><div id="neo" class="wait">تصل بعد لحظات…</div></section>
-    <section class="s7" id="sec-day"><h2><svg class="ic"><use href="#i-clock"/></svg>في مثل هذا اليوم<small>Wikipedia</small></h2><ul class="day" id="day"><li class="wait">تصل بعد لحظات…</li></ul></section>
+    <section class="s7" id="sec-day"><h2><svg class="ic"><use href="#i-clock"/></svg>في مثل هذا اليوم<small>NASA · ESA · Wikipedia</small></h2><ul class="day" id="day"><li class="wait">تصل بعد لحظات…</li></ul></section>
     <section class="s5"><h2><svg class="ic"><use href="#i-steps"/></svg>طريقك إلى الفضاء</h2>
       <p class="note" style="margin:0 0 6px">أبواب مفتوحة لطلاب العلوم والهندسة، من أي بلد.</p>
       <ul class="path">
@@ -244,9 +259,13 @@ footer{padding:14px 2px 6px;font-size:14.5px;color:var(--soft);display:flex;just
       </ul>
     </section>
   </div>
-  <footer><span id="fresh"></span><span>السماء سماء بغداد، والساعات بتوقيت جهازك. الأخبار بلغتها الأصلية، والصور والعناوين لأصحابها، وكل عنوان يفتح مصدره.</span><span class="en">Ridha Abbas Ibrahim Al-Musawi · <a href="https://github.com/redha5600/space-today" style="border-bottom:1px solid">source code</a></span></footer>
+  <footer><span id="fresh"></span><span id="foot-city">السماء سماء بغداد، والساعات بتوقيت جهازك. الأخبار بلغتها الأصلية، والصور والعناوين لأصحابها، وكل عنوان يفتح مصدره.</span><span class="en">Ridha Abbas Ibrahim Al-Musawi · <a href="https://github.com/redha5600/space-today" style="border-bottom:1px solid">source code</a></span></footer>
 </main>
 <script src="figures/cards.js"></script>
+<script src="figures/svg-cards.js"></script>
+<script src="cities.js"></script>
+<script src="events.js"></script>
+<script src="days.js"></script>
 <script src="space-data.js" onerror="void 0"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js" integrity="sha384-e6V1JVpc+kVNTxT0gEOla7yL4c92Romsw7itPoipfzHbEjzUwPhTv6oeVDMHHzqT" crossorigin="anonymous"></script>
 <script>
@@ -254,6 +273,8 @@ footer{padding:14px 2px 6px;font-size:14.5px;color:var(--soft);display:flex;just
 const $ = id => document.getElementById(id);
 const PAGE_EN = {
  "الفضاء اليوم": "Space Today",
+ "بغداد": "Baghdad",
+ "مدينتي الآن": "My location",
  "ما يجري فوق رؤوسنا، من ناسا ووكالة الفضاء الصينية، ومن سماء بغداد": "What goes on above our heads, from NASA, China’s space agency and the sky over Baghdad",
  "صورة اليوم من ناسا": "NASA’s picture of the day",
  "تصل بعد لحظات…": "Coming in a moment…",
@@ -303,7 +324,40 @@ const AGENCIES = [['National Aeronautics',T('ناسا','NASA')],['China National
 const CHINA = /china|casc|long march|shenzhou|tianzhou|mengzhou|cas space|galactic energy|landspace|ispace|space pioneer|orienspace/i;
 const NASA_LINK = /\bnasa\b|crew-\d|artemis|cygnus|cargo dragon|crs-/i;
 const D2R = Math.PI / 180, TAU = 2 * Math.PI;
-const BAGHDAD = { longitude: 44.3661 * D2R, latitude: 33.3152 * D2R, height: 0.034 };
+const DEFAULT_CITY = { key: 'baghdad', ar: 'بغداد', en: 'Baghdad', lat: 33.3152, lon: 44.3661, tz: 'Asia/Baghdad', height_m: 34 };
+let CITIES = Array.isArray(window.SPACE_CITIES) && window.SPACE_CITIES.length ? window.SPACE_CITIES : [DEFAULT_CITY];
+let CITY = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('space-city') || 'null');
+    if (saved && typeof saved.lat === 'number' && typeof saved.lon === 'number' && saved.tz) return saved;
+  } catch (e) { }
+  return DEFAULT_CITY;
+})();
+const obsOf = c => ({ longitude: c.lon * D2R, latitude: c.lat * D2R, height: (c.height_m || 0) / 1000 });
+let OBS = obsOf(CITY);
+const cityName = (c = CITY) => EN ? (c.en || c.ar) : (c.ar || c.en);
+const tzFmtCache = {};
+function tzParts(ms, tz = CITY.tz) {
+  let f = tzFmtCache[tz];
+  if (!f) {
+    try { f = tzFmtCache[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hour12: false }); }
+    catch (e) { f = tzFmtCache[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hour12: false }); }
+  }
+  const m = {};
+  for (const p of f.formatToParts(new Date(ms))) m[p.type] = p.value;
+  let h = +m.hour; if (h === 24) h = 0;
+  const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[m.weekday] ?? 0;
+  return { y: +m.year, mo: +m.month, d: +m.day, h, mi: +m.minute, s: +m.second, dow: wd };
+}
+function cityMidnight(ms, tz = CITY.tz) {
+  const q = tzParts(ms, tz);
+  let g = Date.UTC(q.y, q.mo - 1, q.d, 0, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    const p = tzParts(g, tz);
+    g += Date.UTC(q.y, q.mo - 1, q.d, 0, 0, 0) - Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
+  }
+  return g;
+}
 let D = Object.assign({}, window.SPACE || {});             // what the helper wrote, then what the page asks itself
 let liveAt = 0;
 
@@ -326,7 +380,7 @@ function voyager(jd) {
   return { sun: Math.hypot(...p), earth: Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) };
 }
 const two = n => String(n).padStart(2, '0');
-const niceDate = d => d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+const niceDate = ms => { const p = tzParts(typeof ms === 'number' ? ms : ms.getTime()); return p.d + ' ' + MONTHS[p.mo - 1] + ' ' + p.y; };
 const grouped = n => Math.round(n).toLocaleString('en-US');
 function drawRuler(sunAu) {
   const X = au => 16 + 488 * Math.log10(au / 0.5) / Math.log10(440);
@@ -521,8 +575,8 @@ function planetEq(name, jd) {
   const lam = Math.atan2(y, x), bet = Math.atan2(z, Math.hypot(x, y));
   return eclToEq(lam, bet);
 }
-function horiz(eq, jd) {                                     // altitude and azimuth (from north through east) over Baghdad
-  const gm = ((280.46061837 + 360.98564736629 * (jd - 2451545)) % 360 + 360) % 360 * D2R, H = gm + BAGHDAD.longitude - eq.ra, la = BAGHDAD.latitude;
+function horiz(eq, jd, obs = OBS) {                          // altitude and azimuth (from north through east) over the chosen city
+  const gm = ((280.46061837 + 360.98564736629 * (jd - 2451545)) % 360 + 360) % 360 * D2R, H = gm + obs.longitude - eq.ra, la = obs.latitude;
   const alt = Math.asin(Math.sin(la) * Math.sin(eq.dec) + Math.cos(la) * Math.cos(eq.dec) * Math.cos(H));
   const az = Math.atan2(-Math.cos(eq.dec) * Math.sin(H), Math.sin(eq.dec) * Math.cos(la) - Math.cos(eq.dec) * Math.sin(la) * Math.cos(H));
   return { alt, az: (az + TAU) % TAU };
@@ -536,15 +590,15 @@ function crossing(f, h0, from, to, rising) {
     const fb = f(b) - h0;
     if ((rising && fa < 0 && fb >= 0) || (!rising && fa > 0 && fb <= 0)) {
       let lo = a, hi = b;
-      for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, fm = f(mid) - h0; if ((fm < 0) === rising) lo = mid; else hi = mid; }
+      for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2, fm = f(mid) - h0; if ((fm < 0) === rising) lo = mid; else hi = mid; }
       return (lo + hi) / 2;
     }
     a = b; fa = fb;
   }
   return null;
 }
-function localMidnight(ms) { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
-const clock = ms => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
+const localMidnight = ms => cityMidnight(ms);
+const clock = ms => { const p = tzParts(ms); return two(p.h) + ':' + two(p.mi); };
 // a small Moon in ink: the lit part paper, the dark part ink, lit on the right while it waxes (seen from the north)
 function moonGlyph(p, size = 22) {
   const r = size / 2 - 1.2, c = size / 2, k = p.k, rx = Math.abs(1 - 2 * k) * r;
@@ -607,8 +661,16 @@ function renderNasa(D, used) {
     return li;
   }));
 }
+let LOCAL_DAYS = (window.SPACE_DAYS && typeof window.SPACE_DAYS === 'object') ? window.SPACE_DAYS : {};
 function renderDay(D, now) {
-  const o = D.onthisday || {}, d = new Date(now), found = o.date === two(d.getMonth() + 1) + '-' + two(d.getDate()) ? (o.items || []) : [], items = EN ? found.filter(i => i.lang === 'en') : found;
+  const p = tzParts(now), key = two(p.mo) + '-' + two(p.d);
+  const curated = (LOCAL_DAYS[key] || []).map(x => ({
+    year: x.year, text: EN ? (x.text_en || x.text) : x.text, lang: EN ? 'en' : 'ar', url: safe(x.url)
+  })).filter(x => x.text);
+  const years = new Set(curated.map(x => x.year));
+  const o = D.onthisday || {}, found = o.date === key ? (o.items || []) : [];
+  const wiki = (EN ? found.filter(i => i.lang === 'en') : found).filter(i => !years.has(i.year));
+  const items = [...curated, ...wiki].slice(0, 6);
   $('sec-day').hidden = !items.length && !!D.at;
   if (!items.length) return;
   fill('day', ...items.map(i => {
@@ -698,37 +760,61 @@ const STATIONS = { iss: T('محطة الفضاء الدولية', 'International
 const COMPASS = EN ? ['the north', 'the north-east', 'the east', 'the south-east', 'the south', 'the south-west', 'the west', 'the north-west'] : ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'];
 const compass = az => COMPASS[Math.round(az / (Math.PI / 4)) % 8];
 let stationRecs = {}, shownPass = null;
-function lookFrom(rec, date) {
+function lookFrom(rec, date, obs = OBS) {
   const pv = window.satellite.propagate(rec, date);
   if (!pv.position) return null;
   const gmst = window.satellite.gstime(date);
-  return { ...window.satellite.ecfToLookAngles(BAGHDAD, window.satellite.eciToEcf(pv.position, gmst)), pos: pv.position, gmst };
+  return { ...window.satellite.ecfToLookAngles(obs, window.satellite.eciToEcf(pv.position, gmst)), pos: pv.position, gmst };
 }
 /* A pass is seen when the station is 10° or more above the horizon, the sky here is dark (the Sun 6° under it) and the
-   station itself is in sunlight (out of Earth's shadow, taken as a cylinder). */
-function findPasses(key, rec, from, hours) {
-  const out = [];
-  let cur = null;
-  for (let ms = from; ms < from + hours * 36e5; ms += 30000) {
-    const date = new Date(ms), a = lookFrom(rec, date);
-    if (!a) continue;
-    if (a.elevation > 0) {
-      cur = cur || { key, samples: [] };
-      const s = sunVector(date), r = a.pos, th = a.gmst + BAGHDAD.longitude, cl = Math.cos(BAGHDAD.latitude);
-      const sinAlt = cl * Math.cos(th) * s[0] + cl * Math.sin(th) * s[1] + Math.sin(BAGHDAD.latitude) * s[2];
-      const d = r.x * s[0] + r.y * s[1] + r.z * s[2];
-      const lit = d > 0 || Math.hypot(r.x - d * s[0], r.y - d * s[1], r.z - d * s[2]) > 6371;
-      if (a.elevation >= 10 * D2R && sinAlt < Math.sin(-6 * D2R) && lit) cur.samples.push({ ms, az: a.azimuth, el: a.elevation });
-    } else if (cur) {
-      if (cur.samples.length >= 2) out.push(cur);
-      cur = null;
+   station itself is in sunlight (out of Earth's shadow, taken as a cylinder). A fixed 20-second scan finds every above-horizon
+   window; each dark window is then swept second by second so start, peak and end never depend on when the page was opened. */
+function passPoint(rec, ms, obs = OBS) {
+  const date = new Date(ms), a = lookFrom(rec, date, obs);
+  if (!a) return null;
+  const s = sunVector(date), r = a.pos, th = a.gmst + obs.longitude, cl = Math.cos(obs.latitude);
+  const sinAlt = cl * Math.cos(th) * s[0] + cl * Math.sin(th) * s[1] + Math.sin(obs.latitude) * s[2];
+  const d = r.x * s[0] + r.y * s[1] + r.z * s[2];
+  const lit = d > 0 || Math.hypot(r.x - d * s[0], r.y - d * s[1], r.z - d * s[2]) > 6378.137;
+  const dark = sinAlt < Math.sin(-6 * D2R);
+  return { ms, az: a.azimuth, el: a.elevation, dark, lit, vis: a.elevation >= 10 * D2R && dark && lit };
+}
+function findPasses(key, rec, from, hours, obs = OBS) {
+  const out = [], STEP = 20000, startGrid = Math.floor((from - 15 * 60000) / STEP) * STEP, endGrid = from + hours * 36e5;
+  const windows = [];
+  let winStart = null;
+  for (let ms = startGrid; ms <= endGrid; ms += STEP) {
+    const a = lookFrom(rec, new Date(ms), obs);
+    if (a && a.elevation > 0) { if (winStart === null) winStart = ms - STEP; }
+    else if (winStart !== null) { windows.push([winStart, ms]); winStart = null; }
+  }
+  if (winStart !== null) windows.push([winStart, endGrid]);
+  for (const [w0, w1] of windows) {
+    const mid = Math.floor((w0 + w1) / 2);
+    const p0 = passPoint(rec, w0, obs), pm = passPoint(rec, mid, obs), p1 = passPoint(rec, w1, obs);
+    if (!((p0 && p0.dark) || (pm && pm.dark) || (p1 && p1.dark))) continue;
+    const visPts = [];
+    for (let ms = w0; ms <= w1; ms += 1000) {
+      const pt = passPoint(rec, ms, obs);
+      if (pt && pt.vis) visPts.push(pt);
     }
+    if (visPts.length < 10) continue;
+    const first = visPts[0], last = visPts[visPts.length - 1];
+    if (last.ms <= from) continue;
+    let peak = first;
+    for (const pt of visPts) if (pt.el > peak.el) peak = pt;
+    const before = passPoint(rec, first.ms - 1000, obs), after = passPoint(rec, last.ms + 1000, obs);
+    const shadowStart = !!(before && before.el >= 10 * D2R && before.dark && !before.lit);
+    const shadowEnd = !!(after && after.el >= 10 * D2R && after.dark && !after.lit);
+    const samples = visPts.filter((pt, i) => i === 0 || i === visPts.length - 1 || pt === peak || i % 10 === 0);
+    out.push({ key, start: first, peak, end: last, shadowStart, shadowEnd, samples });
   }
   return out;
 }
 function dayWord(ms) {
-  const d = new Date(ms), n = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
-  return days === 0 ? T('الليلة', 'Today') : days === 1 ? T('غداً', 'Tomorrow') : DAYS[d.getDay()];
+  const p = tzParts(ms), n = tzParts(Date.now());
+  const days = Math.round((Date.UTC(p.y, p.mo - 1, p.d) - Date.UTC(n.y, n.mo - 1, n.d)) / 864e5);
+  return days === 0 ? T('الليلة', 'Today') : days === 1 ? T('غداً', 'Tomorrow') : DAYS[p.dow];
 }
 // the evening's sky (the Sun 10° under the horizon, or now if it is darker already): the planets and the Moon over Baghdad
 function skyTime(now) {
@@ -751,12 +837,26 @@ function drawDome(p, bodies) {
   for (let d = 0; d < 360; d += 15) { const a = d * D2R, l = d % 45 ? 4 : 8; s += `<line x1="${c + R * Math.sin(a)}" y1="${c - R * Math.cos(a)}" x2="${c + (R - l) * Math.sin(a)}" y2="${c - (R - l) * Math.cos(a)}" stroke="#2b211a" stroke-opacity=".7"/>`; }
   for (const [t, x, y] of [[T('شمال', 'N'), c, 16], [T('جنوب', 'S'), c, 314], [T('شرق', 'E'), 312, c + 5], [T('غرب', 'W'), 8, c + 5]]) s += `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" fill="#6b5a47">${t}</text>`;
   s += `<text x="${c - 5}" y="${c + R / 3 + 12}" text-anchor="${LEFT_OF}" font-size="11" fill="#8d7b62">60°</text><text x="${c - 5}" y="${c + R * 2 / 3 + 12}" text-anchor="${LEFT_OF}" font-size="11" fill="#8d7b62">30°</text>`;
+  // where a name may stand: right of its body, left of it, then a line or two up or down, whichever touches nothing yet
+  const taken = [[298, c - 8, 328, c + 9], [-10, c - 8, 24, c + 9], ...[1, 2].map(k => [c - 26, c + R * k / 3 + 3, c - 4, c + R * k / 3 + 13])], up = (bodies || []).filter(b => b.alt > 0);
+  for (const b of up) { const [x, y] = pt(b.az, b.alt), r = b.key === 'moon' ? 11 : 5; taken.push([x - r, y - r, x + r, y + r]); }
+  const place = (x, y, off, name) => {
+    const w = name.length * 6.4;
+    for (const dy of [4, 17, -9, 30, -22]) for (const right of [true, false]) {
+      const x0 = right ? x + off : x - off - w, box = [x0, y + dy - 10, x0 + w, y + dy + 3];
+      if (box[0] < -10 || box[2] > 330 || taken.some(t => box[0] < t[2] && t[0] < box[2] && box[1] < t[3] && t[1] < box[3])) continue;
+      taken.push(box);
+      return [right ? x + off : x - off, y + dy, right ? RIGHT_OF : LEFT_OF];
+    }
+    return [x + off, y + 4, RIGHT_OF];
+  };
   for (const b of bodies || []) {
     if (b.alt <= 0) continue;
     const [x, y] = pt(b.az, b.alt);
     if (b.key === 'moon') s += `<g transform="translate(${(x - 11).toFixed(1)} ${(y - 11).toFixed(1)})">${moonGlyph(b.phase, 22).replace('<svg ', '<svg x="0" y="0" ')}</g>`;
     else s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${b.key === 'venus' || b.key === 'jupiter' ? 4.4 : 3.3}" fill="#2b211a"/>`;
-    s += `<text x="${(x + (b.key === 'moon' ? 14 : 8)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${RIGHT_OF}" font-size="12.5" fill="#2b211a">${b.name}</text>`;
+    const [tx, ty, anchor] = place(x, y, b.key === 'moon' ? 14 : 8, b.name);
+    s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" font-size="12.5" fill="#2b211a">${b.name}</text>`;
   }
   if (p) {
     const pts = p.samples.map(q => pt(q.az, q.el)), [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1], [px, py] = pts[Math.max(0, pts.length - 2)];
@@ -795,11 +895,15 @@ function renderPasses() {
   const now = Date.now();
   const all = Object.keys(stationRecs).flatMap(k => findPasses(k, stationRecs[k], now, 96)).sort((a, b) => a.samples[0].ms - b.samples[0].ms).slice(0, 6);
   if (!Object.keys(stationRecs).length) return;
-  if (!all.length) { fill('passes', el('li', 'wait', T('لا مرور ظاهراً فوق بغداد في الأيام الأربعة القادمة.', 'No pass can be seen over Baghdad in the next four days.'))); return; }
+  if (!all.length) { fill('passes', el('li', 'wait', T('لا مرور ظاهراً فوق ' + cityName() + ' في الأيام الأربعة القادمة.', 'No pass can be seen over ' + cityName() + ' in the next four days.'))); return; }
   const rows = all.map((p, i) => {
-    const li = el('li', ''), a = p.samples[0], b = p.samples[p.samples.length - 1], top = Math.max(...p.samples.map(q => q.el)) / D2R;
+    const li = el('li', ''), a = p.start, pk = p.peak, b = p.end, top = Math.round(pk.el / D2R);
     const where = el('div', 'where', STATIONS[p.key]);
-    where.append(el('small', '', T('من ', 'From ') + compass(a.az) + T(' إلى ', ' to ') + compass(b.az) + T(' · أعلى ارتفاع ', ' · highest ') + Math.round(top) + '°' + (top >= 40 ? T(' · مرور عالٍ', ' · a high pass') : '')));
+    const detail = (p.shadowStart ? T('يخرج من الظل ', 'Emerges ') : T('يبدأ ', 'Starts ')) + clock(a.ms) + T(' من ', ' in ') + compass(a.az)
+      + T(' · القمة ', ' · peaks ') + clock(pk.ms) + ' (' + top + '°)'
+      + (p.shadowEnd ? T(' · يدخل ظل الأرض ', ' · enters Earth’s shadow ') : T(' · ينتهي ', ' · ends ')) + clock(b.ms) + T(' في ', ' in ') + compass(b.az)
+      + (top >= 40 ? T(' · عالٍ', ' · high') : '');
+    where.append(el('small', '', detail));
     li.append(el('div', 'when', dayWord(a.ms) + ' ' + clock(a.ms)), where);
     li.onclick = () => {
       const again = li.classList.contains('on');
@@ -818,33 +922,101 @@ function stationsNow() {
     const a = lookFrom(stationRecs[k], date);
     if (!a) continue;
     const geo = window.satellite.eciToGeodetic(a.pos, a.gmst);
-    parts.push(STATIONS[k] + T(' الآن على ارتفاع ' + Math.round(geo.height) + ' كم، وعلى بعد ' + grouped(a.rangeSat) + ' كم من بغداد', ' is now ' + Math.round(geo.height) + ' km up and ' + grouped(a.rangeSat) + ' km from Baghdad'));
+    parts.push(STATIONS[k] + T(' الآن على ارتفاع ' + Math.round(geo.height) + ' كم، وعلى بعد ' + grouped(a.rangeSat) + ' كم من ' + cityName(), ' is now ' + Math.round(geo.height) + ' km up and ' + grouped(a.rangeSat) + ' km from ' + cityName()));
   }
   $('sky-now').textContent = parts.join('. ') + (parts.length ? '.' : '');
 }
 
-// ------------------------------------------------ the sky's dates: checked against their sources (and the eclipse worked out from JPL Horizons)
-const EVENTS = [
-  { at: LIGHT_DAY, title: T('فوياجر 1 على يوم ضوئي من الأرض', 'Voyager 1 is one light-day from the Earth'), words: T('أول ما صنعه البشر تقطع إشارته منه 24 ساعة كاملة لتصلنا، بعد 49 عاماً من إطلاقه.', 'The first made thing whose signal needs a whole 24 hours to reach us, 49 years after its launch.'), where: T('الساعة 13:16 بتوقيت بغداد', '13:16 in Baghdad') },
-  { at: Date.UTC(2026, 11, 14, 5, 44), night: Date.UTC(2026, 11, 13, 22, 0), title: T('ذروة شهب التوأميات', 'The Geminids at their peak'), words: T('من أغزر شهب السنة: حتى 120 شهاباً في الساعة في سماء مظلمة، من بقايا الكويكب فايثون 3200. أحسنها بعد منتصف الليل.', 'Among the richest of the year: up to 120 meteors an hour under a dark sky, from the debris of the asteroid 3200 Phaethon. Best after midnight.'), where: T('ليلة 13 – 14 كانون الأول', 'the night of 13–14 December') },
-  { at: Date.UTC(2027, 0, 4, 0, 0), night: Date.UTC(2027, 0, 3, 23, 0), title: T('ذروة شهب الرباعيات', 'The Quadrantids at their peak'), words: T('ذروتها قصيرة، بضع ساعات فقط، ومن أغزر الشهب حين تصادف ليلاً صافياً.', 'A short peak of a few hours only, and among the richest when it falls on a clear night.'), where: T('ليلة 3 – 4 كانون الثاني 2027', 'the night of 3–4 January 2027') },
-  { at: Date.UTC(2027, 7, 2, 10, 14), title: T('كسوف الشمس من بغداد', 'A solar eclipse, seen from Baghdad'), words: T('جزئي هنا: يبدأ 12:01 ويبلغ أقصاه 13:14 حين يغطي القمر 56% من قرص الشمس، وينتهي 14:23. وكلي في الأقصر نحو 6 دقائق و23 ثانية، وفي جدة ومكة. لا تنظر إليه إلا بنظارة كسوف معتمدة.', 'Partial here: it begins at 12:01, is deepest at 13:14 when the Moon covers 56% of the Sun’s disc, and ends at 14:23 (Baghdad time). Total in Luxor for about 6 minutes 23 seconds, and in Jeddah and Mecca. Never look at it without certified eclipse glasses.'), where: T('2 آب 2027 · حُسب من مواقع JPL Horizons', '2 August 2027 · worked out from JPL Horizons') },
-  { at: Date.UTC(2027, 7, 12, 21, 0), night: Date.UTC(2027, 7, 12, 21, 0), title: T('ذروة شهب البرشاويات', 'The Perseids at their peak'), words: T('شهب الصيف من بقايا المذنب سويفت–تتل، تُرى أحسن قبل الفجر.', 'The summer’s meteors, from the debris of comet Swift–Tuttle, best seen before dawn.'), where: T('ليلة 12 – 13 آب 2027', 'the night of 12–13 August 2027') },
-];
+// ------------------------------------------------ 2 August 2027 total solar eclipse for any city (NASA GSFC Besselian elements)
+const ECL27 = {
+  t0Ms: Date.UTC(2027, 7, 2, 10, 0, 0), dT: 71.7,
+  x: [-0.019645, 0.5447105, -0.0000444, -0.0000091], y: [0.160063, -0.2111569, -0.0001217, 0.0000037],
+  d: [17.76247, -0.010181, -0.000004, 0], l1: [0.530596, 0.0000138, -0.0000128, 0],
+  l2: [-0.015464, 0.0000137, -0.0000128, 0], mu: [328.42249, 15.002093, 0, 0],
+  tanf1: 0.0046064, tanf2: 0.0045834
+};
+const poly = (c, t) => c[0] + t * (c[1] + t * (c[2] + t * c[3]));
+function eclipse2027At(c = CITY) {
+  const phi = c.lat * D2R, b_a = 1 - 1 / 298.257223563, u = Math.atan(b_a * Math.tan(phi)), h = (c.height_m || 0) / 6378137;
+  const rsin = b_a * Math.sin(u) + h * Math.sin(phi), rcos = Math.cos(u) + h * Math.cos(phi);
+  const state = tHr => {
+    const x = poly(ECL27.x, tHr), y = poly(ECL27.y, tHr), d = poly(ECL27.d, tHr) * D2R;
+    const l1 = poly(ECL27.l1, tHr), l2 = poly(ECL27.l2, tHr);
+    const H = (poly(ECL27.mu, tHr) - 0.00417807 * ECL27.dT + c.lon) * D2R;
+    const xi = rcos * Math.sin(H), eta = rsin * Math.cos(d) - rcos * Math.sin(d) * Math.cos(H), zeta = rsin * Math.sin(d) + rcos * Math.cos(d) * Math.cos(H);
+    const L1 = l1 - zeta * ECL27.tanf1, L2 = l2 - zeta * ECL27.tanf2, m = Math.hypot(x - xi, y - eta);
+    return { ms: ECL27.t0Ms + tHr * 36e5 - ECL27.dT * 1000, m, L1, L2, mag: (L1 - m) / (L1 + L2), sinAlt: Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(H), total: L2 < 0 && m < -L2 };
+  };
+  let c1 = null, c4 = null, c2 = null, c3 = null, best = null;
+  for (let s = -10800; s <= 10800; s += 5) {
+    const st = state(s / 3600);
+    if (st.sinAlt <= 0 || st.m > st.L1) continue;
+    if (!c1) c1 = st; c4 = st;
+    if (!best || st.mag > best.mag) best = st;
+    if (st.total) { if (!c2) c2 = st; c3 = st; }
+  }
+  if (!best || best.mag <= 0.005) return null;
+  const k = (best.L1 - best.L2) / (best.L1 + best.L2);
+  let obsc = 1;
+  if (!best.total && best.mag < 1) {
+    const dSep = 1 + k - 2 * best.mag;
+    if (dSep >= 1 + k) obsc = 0;
+    else if (dSep <= Math.abs(k - 1)) obsc = Math.min(1, k * k);
+    else {
+      const a1 = Math.acos((dSep * dSep + 1 - k * k) / (2 * dSep)), a2 = Math.acos((dSep * dSep + k * k - 1) / (2 * dSep * k));
+      obsc = (a1 + k * k * a2 - 0.5 * Math.sqrt((-dSep + 1 + k) * (dSep + 1 - k) * (dSep - 1 + k) * (dSep + 1 + k))) / Math.PI;
+    }
+  }
+  return { c1: c1.ms, max: best.ms, c4: c4.ms, totalitySec: (c2 && c3) ? Math.round((c3.ms - c2.ms) / 1000) : 0, obsc, total: !!c2 };
+}
+function eclipse2027Words(c = CITY) {
+  const e = eclipse2027At(c), nm = cityName(c);
+  if (!e) return T('كسوف كلي للشمس يعبر شمال أفريقيا والأقصر وجدة ومكة (حتى 6 دقائق و23 ثانية)، ولا يُرى من ' + nm + '.',
+    'A total solar eclipse across North Africa, Luxor, Jeddah and Mecca (up to 6 min 23 s); not visible from ' + nm + '.');
+  if (e.total) {
+    const m = Math.floor(e.totalitySec / 60), s = e.totalitySec % 60;
+    return T(`كلي في ${nm}: يبدأ ${clock(e.c1)} ويبلغ الكلية عند ${clock(e.max)} لمدة ${m} دقائق و${s} ثانية، وينتهي ${clock(e.c4)}. لا تنظر إلى المراحل الجزئية إلا بنظارة كسوف معتمدة.`,
+      `Total in ${nm}: begins at ${clock(e.c1)}, totality at ${clock(e.max)} for ${m} min ${s} s, and ends at ${clock(e.c4)}. Never look at the partial phases without certified eclipse glasses.`);
+  }
+  const pct = Math.round(e.obsc * 100);
+  return T(`جزئي في ${nm}: يبدأ ${clock(e.c1)} ويبلغ أقصاه ${clock(e.max)} حين يغطي القمر ${pct}% من قرص الشمس، وينتهي ${clock(e.c4)}. وكلي في الأقصر نحو 6 دقائق و23 ثانية، وفي جدة ومكة. لا تنظر إليه إلا بنظارة كسوف معتمدة.`,
+    `Partial in ${nm}: begins at ${clock(e.c1)}, deepest at ${clock(e.max)} when the Moon covers ${pct}% of the Sun’s disc, and ends at ${clock(e.c4)}. Total near Luxor for 6 min 23 s, and in Jeddah and Mecca. Never look at it without certified eclipse glasses.`);
+}
+
+// ------------------------------------------------ the sky's dates: loaded from events.js (through end of 2028)
+let EVENTS = (Array.isArray(window.SPACE_EVENTS) && window.SPACE_EVENTS.length ? window.SPACE_EVENTS : [
+  { at: '2027-01-04T03:25:00Z', night: '2027-01-03T21:00:00Z', title_ar: 'ذروة شهب الرباعيات', title_en: 'The Quadrantids at their peak', ar: 'ذروة قصيرة لساعات قليلة.', en: 'A sharp peak of a few hours.', url: 'https://www.imo.net/resources/calendar/', arab: true },
+  { at: '2027-08-02T10:06:38Z', eclipse2027: true, title_ar: 'كسوف الشمس الكلي', title_en: 'Total solar eclipse', ar: '', en: '', url: 'https://eclipse.gsfc.nasa.gov/SEcat5/SE2001-2100.html', arab: true },
+]).map(e => ({ ...e, at: Date.parse(e.at), night: e.night ? Date.parse(e.night) : null })).filter(e => isFinite(e.at)).sort((a, b) => a.at - b.at);
+let showAllEvents = false;
 function renderEvents(now) {
-  const list = EVENTS.filter(e => e.at > now - 2 * 864e5).slice(0, 5);
+  const upcoming = EVENTS.filter(e => e.at > now - 2 * 864e5);
+  const list = showAllEvents ? upcoming : upcoming.slice(0, 6);
   fill('events', ...list.map(e => {
-    const li = el('li', e.at < now ? 'past' : ''), d = new Date(e.at), dd = el('div', 'd', d.getDate() + ' ' + MONTHS[d.getMonth()]);
-    dd.append(el('small', '', String(d.getFullYear())));
-    const mid = el('div'), h = el('h4', '', e.title);
-    mid.append(h, el('p', '', e.words + (e.where ? ' (' + e.where + ')' : '')));
+    const li = el('li', e.at < now ? 'past' : ''), p = tzParts(e.at), dd = el('div', 'd', p.d + ' ' + MONTHS[p.mo - 1]);
+    dd.append(el('small', '', String(p.y)));
+    const mid = el('div'), h = el('h4', '');
+    const titleText = e.eclipse2027 ? T('كسوف الشمس من ' + cityName(), 'Solar eclipse, from ' + cityName()) : T(e.title_ar || e.ar, e.title_en || e.en);
+    h.append(safe(e.url) ? link(e.url, titleText) : document.createTextNode(titleText));
+    if (typeof e.arab === 'boolean') h.append(el('span', 'vis' + (e.arab ? ' yes' : ''), e.arab ? T('يُرى عربياً', 'Arab skies') : T('خارج البلاد العربية', 'Elsewhere')));
+    const bodyText = e.eclipse2027 ? eclipse2027Words(CITY) : T(e.ar, e.en);
+    const srcText = !safe(e.url) && (e.src_ar || e.src_en) ? ' (' + T(e.src_ar || '', e.src_en || '') + ')' : '';
+    mid.append(h, el('p', '', bodyText + srcText));
     const left = el('div', 'left');
-    if (e.night) { const p = moonPhase(jdOf(e.night)); left.append(svgEl(moonGlyph(p, 26))); left.append(el('small', '', T('القمر ', 'Moon ') + Math.round(p.k * 100) + '%')); }
+    if (e.night) { const ph = moonPhase(jdOf(e.night)); left.append(svgEl(moonGlyph(ph, 26))); left.append(el('small', '', T('القمر ', 'Moon ') + Math.round(ph.k * 100) + '%')); }
     left.append(el('span', 'count', e.at > now ? T('بعد ', 'in ') + span(e.at - now) : T('اليوم', 'today')));
     left.lastChild.dataset.at = e.at;
     li.append(dd, mid, left);
     return li;
   }));
+  const more = $('events-more');
+  if (upcoming.length > 6) {
+    more.hidden = false;
+    const btn = el('button', '', showAllEvents ? T('اعرض الأقرب فقط', 'Show upcoming only') : T('كل المواعيد حتى نهاية 2028 (' + upcoming.length + ')', 'All dates through 2028 (' + upcoming.length + ')'));
+    btn.type = 'button';
+    btn.onclick = () => { showAllEvents = !showAllEvents; renderEvents(Date.now()); };
+    more.replaceChildren(btn);
+  } else more.hidden = true;
 }
 function renderBanner(now) {
   const b = $('banner');
@@ -853,7 +1025,7 @@ function renderBanner(now) {
   const before = now < LIGHT_DAY;
   b.innerHTML = `<svg class="ic" style="width:46px;height:46px;stroke-width:1.1"><use href="#i-probe"/></svg>
     <div><h3>${before ? T('بعد أيام: فوياجر 1 على بعد يوم ضوئي', 'In a few days: Voyager 1, one light-day away') : T('فوياجر 1 صار على بعد يوم ضوئي', 'Voyager 1 is one light-day away')}</h3>
-    <p>${before ? T('في 18 تشرين الثاني، الساعة 13:16 بتوقيت بغداد، يصير أول جسم من صنع البشر تستغرق إشارته منه يوماً كاملاً لتصلنا: نحو 25.9 مليار كم.', 'On 18 November at 13:16 in Baghdad it becomes the first made object whose signal needs a whole day to reach us: about 25.9 billion km.') : T('منذ 18 تشرين الثاني 2026 تستغرق إشارته منه أكثر من يوم كامل لتصلنا، وما يرسله الآن نقرؤه غداً.', 'Since 18 November 2026 its signal needs more than a whole day to reach us: what it sends now we read tomorrow.')}
+    <p>${before ? T('في 18 تشرين الثاني، الساعة ' + clock(LIGHT_DAY) + ' بتوقيت ' + cityName() + '، يصير أول جسم من صنع البشر تستغرق إشارته منه يوماً كاملاً لتصلنا: نحو 25.9 مليار كم.', 'On 18 November at ' + clock(LIGHT_DAY) + ' in ' + cityName() + ' it becomes the first made object whose signal needs a whole day to reach us: about 25.9 billion km.') : T('منذ 18 تشرين الثاني 2026 تستغرق إشارته منه أكثر من يوم كامل لتصلنا، وما يرسله الآن نقرؤه غداً.', 'Since 18 November 2026 its signal needs more than a whole day to reach us: what it sends now we read tomorrow.')}
     <span class="src">Science News · EarthSky · JPL</span></p></div>
     <div class="count" id="banner-count"></div>`;
 }
@@ -861,11 +1033,12 @@ function renderBanner(now) {
 // ------------------------------------------------ the archive, Webb, the news, the crew, the launches, the asteroid
 function renderWebb(D) {
   const w = D.webb;
-  $('sec-webb').hidden = !(w && w.image);
-  if (!w || !w.image) return;
-  const ln = link(w.url), img = el('img'); img.src = w.image; img.alt = w.title || ''; img.loading = 'lazy'; ln.append(img);
+  $('sec-webb').hidden = !(w && safe(w.image));
+  if (!w || !safe(w.image)) return;
+  const ln = link(w.url), img = el('img'); img.src = safe(w.image); img.alt = w.title || ''; img.loading = 'lazy'; ln.append(img);
   const t = link(w.url, w.title); t.className = 't';
-  $('webb').replaceChildren(ln, t, el('time', '', w.date || ''));
+  const credit = (w.credit || 'ESA/Webb, NASA & CSA') + ' · CC BY 4.0';
+  $('webb').replaceChildren(ln, t, el('time', '', w.date || ''), el('span', 'by', credit));
 }
 function renderExo(D) {
   const x = D.exo;
@@ -957,7 +1130,11 @@ const EXTRA_CARDS = [
     words: T('أول بشر يتجاوزون مدار الأرض المنخفض منذ أبولو 17 عام 1972: أربعة روّاد داروا حول القمر على بعد نحو 6,545 كم منه، وعادوا بعد عشرة أيام إلى المحيط الهادئ (1 – 10 نيسان 2026).',
       'The first people beyond low Earth orbit since Apollo 17 in 1972: four astronauts went around the Moon, about 6,545 km from it, and came down in the Pacific ten days later (1–10 April 2026).') },
 ];
-const CARDS = [...EXTRA_CARDS, ...(window.SPACE_CARDS || []).map(c => EN && c.en ? { ...c, ...c.en } : c)];
+const CARDS = [
+  ...EXTRA_CARDS,
+  ...(window.SPACE_SVG_CARDS || []).map(c => EN && c.en ? { ...c, ...c.en, svg: c.svg_en || c.svg } : c),
+  ...(window.SPACE_CARDS || []).map(c => EN && c.en ? { ...c, ...c.en } : c),
+];
 let cardIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % Math.max(1, CARDS.length);
 function renderCard() {
   if (!CARDS.length) return;
@@ -975,11 +1152,77 @@ function renderCard() {
   $('card').replaceChildren(fig, right);
 }
 
+function applyCityText() {
+  const nm = cityName();
+  $('city-btn').textContent = nm;
+  $('mast-sub').textContent = T('ما يجري فوق رؤوسنا، من ناسا ووكالة الفضاء الصينية، ومن سماء ' + nm,
+    'What goes on above our heads, from NASA, China’s space agency and the sky over ' + nm);
+  $('dome').setAttribute('aria-label', T('قبة سماء ' + nm + ': الكواكب والقمر ومسار المحطة',
+    'The dome of the sky over ' + nm + ': the planets, the Moon and the path of the station'));
+  $('passes-intro').textContent = T('تُرى المحطة بالعين المجردة نقطةً ساطعة تعبر السماء بلا وميض، إن كان الجو صافياً. هذه مرورها الظاهر فوق ' + nm + ' في الأيام الأربعة القادمة، وانقر موعداً لترى مساره على القبة.',
+    'In a clear sky a space station is seen with the naked eye: a bright point that crosses the sky without blinking. These are the passes you can see over ' + nm + ' in the next four days. Press one to draw its path on the dome.');
+  $('foot-city').textContent = T('السماء سماء ' + nm + '، والساعات بتوقيتها (' + CITY.tz + '). الأخبار بلغتها الأصلية، والصور والعناوين لأصحابها، وكل عنوان يفتح مصدره.',
+    'The sky is ' + nm + '’s; the hours are in its time zone (' + CITY.tz + '). Pictures and headlines belong to their owners, and every headline opens its source.');
+}
+function setCity(c, persist = true) {
+  CITY = c; OBS = obsOf(c); shownPass = null;
+  if (persist) { try { localStorage.setItem('space-city', JSON.stringify(c)); } catch (e) { } }
+  renderCityList($('city-q').value || '');
+  renderAll();
+  tick();
+}
+function renderCityList(q = '') {
+  const needle = q.trim().toLowerCase(), ul = $('city-list');
+  const shown = CITIES.filter(c => !needle || c.ar.toLowerCase().includes(needle) || c.en.toLowerCase().includes(needle) || c.key.includes(needle));
+  ul.replaceChildren(...shown.map(c => {
+    const li = el('li', c.key === CITY.key ? 'on' : '');
+    li.append(el('span', '', cityName(c)), el('small', '', EN ? c.ar : c.en));
+    li.onclick = () => { $('city-pop').hidden = true; $('city-btn').setAttribute('aria-expanded', 'false'); setCity(c); };
+    return li;
+  }));
+}
+function initCityPicker() {
+  const btn = $('city-btn'), pop = $('city-pop'), q = $('city-q'), geo = $('city-geo'), msg = $('city-msg');
+  q.placeholder = T('ابحث عن مدينة…', 'Find a city…');
+  btn.onclick = e => {
+    e.stopPropagation();
+    const open = pop.hidden;
+    pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    if (open) { renderCityList(q.value); q.focus(); }
+  };
+  q.oninput = () => renderCityList(q.value);
+  pop.onclick = e => e.stopPropagation();
+  document.addEventListener('click', () => { if (!pop.hidden) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+  geo.onclick = () => {
+    if (!navigator.geolocation) { msg.hidden = false; msg.textContent = T('المتصفح لا يوفّر تحديد الموقع.', 'Geolocation is not available.'); return; }
+    msg.hidden = false; msg.textContent = T('بانتظار إذن الموقع…', 'Waiting for permission…');
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = +pos.coords.latitude.toFixed(4), lon = +pos.coords.longitude.toFixed(4), h = Math.round(pos.coords.altitude || 0);
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || CITY.tz;
+      const near = CITIES.find(c => Math.hypot(c.lat - lat, c.lon - lon) < 0.35);
+      const picked = near || { key: 'geo', ar: 'موقعي الآن', en: 'My location', lat, lon, tz, height_m: h };
+      msg.hidden = true; pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
+      setCity(picked);
+    }, () => {
+      msg.hidden = false; msg.textContent = T('لم يُمنح إذن الموقع. اختر مدينة من القائمة.', 'Location permission denied. Pick a city from the list.');
+    }, { timeout: 8000 });
+  };
+  const qp = new URLSearchParams(location.search).get('city');
+  const byQuery = qp && CITIES.find(c => c.key === qp.toLowerCase());
+  if (byQuery) { CITY = byQuery; OBS = obsOf(byQuery); }
+  else {
+    const matched = CITIES.find(c => c.key === CITY.key);
+    if (matched) { CITY = matched; OBS = obsOf(matched); }
+  }
+  renderCityList();
+}
+
 function renderAll() {
-  const now = Date.now(), d = new Date(now);
-  $('date').textContent = DAYS[d.getDay()] + ' ' + niceDate(d);
-  try { $('hijri').textContent = new Intl.DateTimeFormat(T('ar', 'en-GB') + '-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch (e) { }
-  $('issue').textContent = T('العدد ', 'No. ') + (Math.floor((now - Date.UTC(2026, 10, 1)) / 864e5) + 1);
+  const now = Date.now(), p = tzParts(now), d = new Date(now);
+  applyCityText();
+  $('date').textContent = DAYS[p.dow] + ' ' + niceDate(now);
+  try { $('hijri').textContent = new Intl.DateTimeFormat(T('ar', 'en-GB') + '-u-ca-islamic-umalqura-nu-latn', { timeZone: CITY.tz, day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch (e) { }
+  $('issue').textContent = T('العدد ', 'No. ') + (Math.round((Date.UTC(p.y, p.mo - 1, p.d) - Date.UTC(2026, 10, 1)) / 864e5) + 1);
   renderAlmanac(now);
   renderBanner(now);
   const used = renderPhoto(D);
@@ -1020,6 +1263,7 @@ function reload() {
   s.onerror = () => s.remove();
   document.head.append(s);
 }
+initCityPicker();
 renderCard(); renderAll(); tick();
 live();
 setInterval(tick, 1000);

@@ -55,6 +55,29 @@ class Fetcher(unittest.TestCase):
         self.assertEqual(data['crew'], [{'name': 'A'}])
         self.assertIn('crew', data['errors'])
 
+    def test_webb_picture_of_the_month_and_credit(self):
+        rss = ('<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>'
+               '<item><title>Bringing hidden stars to light</title>'
+               '<link>https://esawebb.org/images/potm2612a/</link>'
+               '<pubDate>Fri, 18 Dec 2026 10:00:00 +0100</pubDate>'
+               '<enclosure url="https://cdn.esawebb.org/archives/images/screen/potm2612a.jpg" type="image/jpeg"/></item>'
+               '</channel></rss>')
+        page = '<strong>Credit:</strong> <div class="credit"><p>ESA/Webb, NASA &amp; CSA, P. Zeidler</p></div>'
+        with mock.patch.object(F, 'get', side_effect=[rss.encode(), page.encode()]):
+            got = F.webb()
+        self.assertEqual(got['title'], 'Bringing hidden stars to light')
+        self.assertEqual(got['date'], '2026-12-18')
+        self.assertEqual(got['credit'], 'ESA/Webb, NASA & CSA, P. Zeidler')
+        self.assertEqual(got['image'], 'https://cdn.esawebb.org/archives/images/screen/potm2612a.jpg')
+        self.assertEqual(check_data.faults({'launches': [1], 'crew': [1], 'tle': {'iss': []}, 'webb': got}), [])
+
+    def test_exoplanet_count_from_archive(self):
+        with mock.patch.object(F, 'get_json', return_value=[{'n': 6488}]):
+            got = F.exo()
+        self.assertEqual(got, {'count': 6488})
+        self.assertEqual(check_data.faults({'launches': [1], 'crew': [1], 'tle': {'iss': []}, 'exo': got}), [])
+        self.assertTrue(check_data.faults({'launches': [1], 'crew': [1], 'tle': {'iss': []}, 'exo': {'count': 0}}))
+
 
 class Page(unittest.TestCase):
     def test_the_data_file_is_whole(self):
@@ -79,6 +102,90 @@ class Page(unittest.TestCase):
         arabic = [s.strip() for s in re.findall(r'>([^<>]+)<', static) if re.search('[\u0621-\u064a]', s)]
         self.assertGreater(len(arabic), 30)
         self.assertEqual([s for s in arabic if s not in english], [])
+
+    def test_cities_file_is_valid_and_has_baghdad(self):
+        cities = json.loads((ROOT / 'site' / 'cities.json').read_text(encoding='utf-8'))
+        self.assertGreaterEqual(len(cities), 30)
+        keys = [c['key'] for c in cities]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertIn('baghdad', keys)
+        for c in cities:
+            self.assertTrue(re.search('[\u0621-\u064a]', c['ar']))
+            self.assertTrue(c['en'] and '/' in c['tz'])
+            self.assertLessEqual(abs(c['lat']), 66)
+            self.assertLessEqual(abs(c['lon']), 180)
+
+    def test_events_file_covers_through_end_of_2028(self):
+        import datetime as dt
+        events = json.loads((ROOT / 'site' / 'events.json').read_text(encoding='utf-8'))
+        self.assertGreaterEqual(len(events), 40)
+        dates = []
+        for e in events:
+            dates.append(dt.datetime.fromisoformat(e['at'].replace('Z', '+00:00')).date())
+            self.assertTrue(re.search('[\u0621-\u064a]', e['ar']))
+            self.assertTrue(e['en'])
+            if e.get('url'):
+                self.assertTrue(e['url'].startswith(('http://', 'https://')))
+                self.assertNotIn('skywatching', e['url'])
+                self.assertNotIn('visible-planets-tonight', e['url'])
+            else:
+                self.assertTrue(e.get('src_ar') and e.get('src_en'))
+            self.assertIsInstance(e.get('arab'), bool)
+        self.assertGreaterEqual(max(dates), dt.date(2028, 12, 1))
+
+    def test_local_data_files_are_loaded_as_scripts_without_fetch(self):
+        for name in ('cities.js', 'events.js', 'days.js'):
+            self.assertTrue((ROOT / 'site' / name).is_file(), name)
+            self.assertIn(f'<script src="{name}"></script>', PAGE)
+        self.assertIsNone(re.search(r"fetch\s*\(\s*['\"](cities|events|days)\.json", PAGE))
+
+    def test_rashid_card_states_landing_loss(self):
+        text = (ROOT / 'site' / 'figures' / 'svg-cards.js').read_text(encoding='utf-8')
+        cards = json.loads(text[text.index('['):text.rindex(']') + 1])
+        rashid = next(c for c in cards if c['key'] == 'rashid')
+        self.assertTrue('تحطم' in rashid['words'] or 'فُقد' in rashid['words'])
+        self.assertIn('2023', rashid['words'])
+        self.assertIn('crashed', rashid['en']['words'])
+
+    def test_svg_cards_are_safe_light_and_bilingual(self):
+        text = (ROOT / 'site' / 'figures' / 'svg-cards.js').read_text(encoding='utf-8')
+        cards = json.loads(text[text.index('['):text.rindex(']') + 1])
+        self.assertGreaterEqual(len(cards), 20)
+        for c in cards:
+            self.assertNotIn('quote', c)
+            self.assertNotIn('page', c)
+            self.assertTrue(c['en']['title'] and c['en']['words'])
+            for field in ('svg', 'svg_en'):
+                svg = c[field]
+                self.assertTrue(svg.startswith('<svg'))
+                self.assertLessEqual(len(svg.encode('utf-8')), 6144)
+                self.assertIsNone(re.search(r'(?i)<script|<image|<foreignObject|\bon\w+=', svg))
+
+    def test_build_days_strips_quotes_and_pages(self):
+        import build_days
+        sample = {'12-24': [{'year': 1968, 'text': 'نص عربي', 'text_en': 'English text', 'url': 'https://www.nasa.gov/x', 'page': 'a.txt', 'quote': 'verbatim quote here'}]}
+        light = build_days.strip_days(sample)
+        self.assertEqual(set(light['12-24'][0].keys()), {'year', 'text', 'text_en', 'url'})
+
+    def test_page_has_no_heavy_filters_and_refines_passes_and_eclipse(self):
+        self.assertNotIn('background-attachment:fixed', PAGE.replace(' ', ''))
+        self.assertNotIn('<feTurbulence', PAGE)
+        self.assertIn('shadowEnd', PAGE)
+        self.assertIn('eclipse2027At', PAGE)
+        self.assertIn('LEFT_OF', PAGE)
+        self.assertIn('RIGHT_OF', PAGE)
+
+    def test_light_days_file_has_no_quotes_if_present(self):
+        p = ROOT / 'site' / 'days.json'
+        if not p.is_file():
+            return
+        d = json.loads(p.read_text(encoding='utf-8'))
+        self.assertEqual(len(d), 366)
+        for items in d.values():
+            for x in items:
+                self.assertNotIn('quote', x)
+                self.assertNotIn('page', x)
+                self.assertTrue(x.get('year') and x.get('text') and x.get('text_en') and x.get('url'))
 
 
 if __name__ == '__main__':
