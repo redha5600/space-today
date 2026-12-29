@@ -1,0 +1,39 @@
+name: pages
+# Every six hours: ask the sources, then publish the page with their answers. Nothing is committed, so the history holds code only.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      TZ: Asia/Baghdad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      # a source that fails keeps its last answer, so begin from the file that is already on the site
+      - run: curl -fsSL --max-time 30 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/space-data.js" -o last.js && python tools/check_data.py last.js && mv last.js site/space-data.js || echo "beginning from the file in the repository"
+      - run: python tools/space_fetch.py site
+      - run: python tools/check_data.py site/space-data.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

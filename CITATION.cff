@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If this helped your work, please cite it as below."
+title: "Space Today (الفضاء اليوم): a daily newspaper of space in Arabic and English"
+type: software
+authors:
+  - family-names: "Al-Musawi"
+    given-names: "Ridha Abbas Ibrahim"
+    orcid: "https://orcid.org/0009-0002-3692-4670"
+    affiliation: "Al-Nahrain University, Baghdad"
+version: "1.0.0"
+date-released: "2026-12-29"
+license: MIT
+repository-code: "https://github.com/redha5600/space-today"
+keywords:
+  - astronomy
+  - space-weather
+  - satellite-passes
+  - arabic
